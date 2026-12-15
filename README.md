@@ -8,6 +8,9 @@ Image Chooser is a local-first desktop app for quickly triaging photos and video
 ![React](https://img.shields.io/badge/UI-React-149eca?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/language-TypeScript-3178c6?logo=typescript&logoColor=white)
 ![Local first](https://img.shields.io/badge/privacy-local--first-10b981)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+![Image Chooser reviewing a photo, with the details panel and filmstrip](docs/screenshots/viewer-dark.png)
 
 ## Why Image Chooser?
 
@@ -23,6 +26,14 @@ Large media folders are painful to clean one file at a time. Image Chooser puts 
 - Check focus with a true 100% zoom (`Enter` or double-click).
 - Light, Dark, and true-black OLED themes, plus a layout that adapts from a phone-sized window to 21:9 and 32:9 ultrawide monitors.
 
+## Screenshots
+
+| Start screen | Light theme |
+| --- | --- |
+| ![Start screen with the Open folder button and keyboard hints](docs/screenshots/setup.png) | ![Reviewing a photo in the light theme](docs/screenshots/viewer-light.png) |
+
+The photos in the screenshots are generated placeholder landscapes.
+
 ## What happens to my files?
 
 Image Chooser organizes files by **moving** them; it does not edit image contents.
@@ -36,7 +47,9 @@ Image Chooser organizes files by **moving** them; it does not edit image content
 
 The **Delete** action is a staging area, not an immediate permanent deletion. In the desktop app, decisions are queued while you review, then applied when you finish, choose another folder, or close the app. Use the final **Permanently delete** button only after checking `_delete`.
 
-> Before sorting irreplaceable files, make a backup. In particular, do not configure a custom destination folder that already contains media with the same filenames until collision handling is improved.
+Files are never overwritten: if the destination already has a file with the same name, the move is refused, the original stays where it is, and the app reports it. Moves between drives copy first and remove the original only after a complete copy.
+
+> Before sorting irreplaceable files, make a backup.
 
 ## Quick start — desktop app (recommended)
 
@@ -68,6 +81,8 @@ For a Windows installer, run:
 ```bash
 npm run dist
 ```
+
+For macOS, run `npm run dist:mac`. From the repository root, `npm run dist:win` does the same as `npm run dist` inside `electrone/`.
 
 ## Keyboard controls
 
@@ -105,7 +120,7 @@ npm run build
 npm run start
 ```
 
-Then open [http://localhost:3456](http://localhost:3456).
+Then open [http://localhost:3456](http://localhost:3456). On Windows, `launch.bat` starts the server and opens that page for you; `HOW_TO_RUN.txt` explains how to give it a desktop shortcut.
 
 There is also a React/Vite client under `client/`. During development, the root command starts both the API on port 3456 and Vite on port 5173:
 
@@ -126,7 +141,20 @@ electrone/       Electron desktop application
 client/          Original browser React client
 server.js        Original local Express server
 public/          Original static browser interface
+test/            Automated tests (Node test runner)
+docs/            Screenshots used in this README
 ```
+
+## Tests and CI
+
+Automated tests use the built-in Node.js test runner and cover the local server and the desktop app's file operations:
+
+```bash
+npm install
+npm test
+```
+
+`npm run typecheck` type-checks the Electron app and builds the browser client. GitHub Actions runs the tests, the type check, and an Electron build on Ubuntu and Windows for every push and pull request to `main`.
 
 ## Contributing
 
@@ -138,21 +166,22 @@ Contributions are welcome. For changes that touch file operations, please includ
 4. Large folders and videos that remain open in the preview.
 5. Windows and macOS packaging when the change affects Electron.
 
-Before opening a pull request, make sure the relevant build succeeds:
+Before opening a pull request, make sure the tests and builds pass, the same checks CI runs:
 
 ```bash
+npm test
+npm run typecheck
 npm run build --prefix electrone
-npm run build --prefix client
 ```
 
 ## Roadmap
 
-- Safer, visible handling for filename collisions.
+- An option to rename instead of skip when a destination already has a file with the same name.
 - A review screen before queued moves are committed.
-- Automated tests for file operations and session recovery.
+- More automated tests, especially for session recovery.
 - Platform security hardening for the Electron window.
 - Consolidate the two browser interfaces into one supported web client.
 
 ## License
 
-No license file has been selected yet. Add an explicit open-source license (for example, MIT or Apache-2.0) before accepting external contributions or distributing builds broadly.
+[MIT](LICENSE)
