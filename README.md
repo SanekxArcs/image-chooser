@@ -156,6 +156,19 @@ npm test
 
 `npm run typecheck` type-checks the Electron app and builds the browser client. GitHub Actions runs the tests, the type check, and an Electron build on Ubuntu and Windows for every push and pull request to `main`.
 
+## Releasing
+
+Download the latest Windows installer from [Releases](https://github.com/SanekxArcs/image-chooser/releases).
+
+To publish a new version, bump `version` in `electrone/package.json`, commit, then push a matching tag:
+
+```bash
+git tag v2.1.0
+git push origin v2.1.0
+```
+
+The Release workflow runs the tests, builds the installer on Windows, and creates a GitHub release with `ImageChooser-Setup-<version>-x64.exe` attached. It stops if the tag doesn't match the app version.
+
 ## Contributing
 
 Contributions are welcome. For changes that touch file operations, please include manual checks for:

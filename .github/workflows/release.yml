@@ -1,0 +1,77 @@
+name: Release
+
+# Push a tag like v2.1.0 to build the Windows installer and publish it as a GitHub release.
+# The tag must match the version in electrone/package.json.
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Check tag matches app version
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./electrone/package.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match electrone/package.json version $VERSION"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix electrone
+
+      - name: Run automated unit tests
+        run: npm test
+
+      - name: Build Windows installer
+        working-directory: electrone
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist -- --publish never
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ASSET="ImageChooser-Setup-${VERSION}-x64.exe"
+          cp "electrone/dist-electron/Image Chooser Setup ${VERSION}.exe" "$ASSET"
+          SHA=$(sha256sum "$ASSET" | cut -d' ' -f1)
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${ASSET}"
+
+          cat > notes.md <<EOF
+          ## Download
+
+          **[${ASSET}](${URL})**: Windows 10/11, 64-bit installer. You can pick the install folder during setup.
+
+          > The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Click **More info → Run anyway** to continue.
+
+          SHA-256: \`${SHA}\`
+          EOF
+
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            # Release already exists (e.g. created by hand): only refresh the installer.
+            gh release upload "$GITHUB_REF_NAME" "$ASSET" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ASSET" \
+              --title "Image Chooser ${VERSION}" \
+              --notes-file notes.md \
+              --generate-notes
+          fi
